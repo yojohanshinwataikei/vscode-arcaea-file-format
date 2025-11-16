@@ -16,6 +16,11 @@
 		"onLanguage:arcaea-aff"
 	],
 	"main": "./client/out/extension",
+	"workspaces": [
+		"client",
+		"json-schema",
+		"server"
+	],
 	"contributes": {
 		"languages": [
 			{
@@ -101,6 +106,15 @@
 							"all",
 							"warn",
 							"error"
+						]
+					},
+					"arcaeaFileFormat.diagnoseLanguage": {
+						"description": "Specify the language of diagnose informations",
+						"type": "string",
+						"default": "en",
+						"enum": [
+							"en",
+							"zh"
 						]
 					}
 				}

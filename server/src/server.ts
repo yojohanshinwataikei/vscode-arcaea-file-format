@@ -2,6 +2,13 @@ import * as lsp from "vscode-languageserver/node"
 import { TextDocument } from 'vscode-languageserver-textdocument'
 import { checkAFF } from "./lang"
 import { DiagnosticSeverity, TextDocumentSyncKind } from "vscode-languageserver"
+import { MultiLangString } from "./multiLang"
+
+export var settings: {
+	diagnoseLanguage: keyof MultiLangString,
+} = {
+	diagnoseLanguage: "en",
+}
 
 let connection = lsp.createConnection()
 
@@ -17,7 +24,9 @@ connection.onInitialized(() => {
 
 connection.onDidChangeConfiguration(change => {
 	console.log(`change config`)
-	documents.all().forEach(validateTextDocument);
+	let allDoc = documents.all();
+	allDoc.forEach(refreshDiagnoseLanguage);
+	allDoc.forEach(validateTextDocument);
 })
 
 documents.onDidChangeContent((change) => {
@@ -32,10 +41,10 @@ documents.onDidClose((change) => {
 	})
 })
 
-const getSetting = async (uri: string) => await connection.workspace.getConfiguration({ scopeUri: uri, section: "arcaeaFileFormat" })
+const getSettings = async (uri: string) => await connection.workspace.getConfiguration({ scopeUri: uri, section: "arcaeaFileFormat" })
 
 const validateTextDocument = async (textDocument: TextDocument) => {
-	const level = (await getSetting(textDocument.uri)).diagnosticLevel
+	const level = (await getSettings(textDocument.uri)).diagnosticLevel
 	const errors = checkAFF(textDocument).filter((e) => {
 		if (level == "warn") {
 			return e.severity != DiagnosticSeverity.Information
@@ -47,6 +56,10 @@ const validateTextDocument = async (textDocument: TextDocument) => {
 	connection.sendDiagnostics({
 		uri: textDocument.uri, diagnostics: errors
 	})
+}
+
+const refreshDiagnoseLanguage = async (textDocument: TextDocument) => {
+	settings.diagnoseLanguage = (await getSettings(textDocument.uri)).diagnoseLanguage;
 }
 
 documents.listen(connection)
